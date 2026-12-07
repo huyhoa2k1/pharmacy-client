@@ -93,6 +93,12 @@ export class ProductService {
   ) => Promise<IGetProductResponse> = async (payload) =>
     axiosInstance.post<IGetProductResponse>('/products', payload).then((res) => res.data)
 
+  public static readonly updateProduct: (
+    id: number,
+    payload: ICreateProductRequest,
+  ) => Promise<IGetProductResponse> = async (id, payload) =>
+    axiosInstance.put<IGetProductResponse>(`/products/${id}`, payload).then((res) => res.data)
+
   public static readonly setSaleProducts: (payload: ISetProductSaleRequest) => Promise<boolean> =
     async (payload) => axiosInstance.put<boolean>('/products/sale', payload).then((res) => res.data)
 }

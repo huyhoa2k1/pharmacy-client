@@ -124,6 +124,7 @@ import { getColumns } from './index.type'
 import { ProductService } from '@/api/services/product'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import {
     AdminActionMenu,
     AdminDataTable,
@@ -142,6 +143,7 @@ import { DeleteOutlined, PlusOutlined, TagOutlined, FileExcelOutlined } from '@a
 import type { FormInstance } from 'ant-design-vue'
 
 const { t } = useI18n()
+const router = useRouter()
 const columns = computed(() => getColumns(t))
 const data = ref<IGetProductResponse[]>([])
 const selectedRowKeys = ref<number[]>([])
@@ -303,6 +305,10 @@ const stockStatus = (product: IGetProductResponse) => {
 
 const rowActions = (product: IGetProductResponse) => [
     {
+        key: 'edit',
+        label: t('adminProducts.editProduct'),
+    },
+    {
         key: 'sale',
         label: product.isSale ? t('adminProducts.saleFilterOnSale') : t('adminProducts.updateSale'),
         disabled: product.isSale,
@@ -310,6 +316,10 @@ const rowActions = (product: IGetProductResponse) => [
 ]
 
 const handleRowAction = (product: IGetProductResponse, action: string) => {
+    if (action === 'edit') {
+        router.push({ name: 'admin-product-edit', params: { id: product.id } })
+        return
+    }
     if (action === 'sale') {
         selectedRowKeys.value = [product.id]
         openSaleModal()
