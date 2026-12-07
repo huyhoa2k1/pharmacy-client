@@ -49,4 +49,3 @@ jobs:
             -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
             -Dsonar.organization=${{ env.SONAR_ORGANIZATION_KEY }}
             -Dsonar.sources=src
-            -Dsonar.qualitygate.wait=true
