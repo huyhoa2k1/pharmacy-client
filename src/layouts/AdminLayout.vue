@@ -211,6 +211,11 @@ const pageDetails = computed<Record<string, { title: string; description: string
         description: t('adminLayout.productCreatePageDescription'),
         hasOwnHeader: true,
     },
+    'admin-product-edit': {
+        title: t('adminLayout.productEditPageTitle'),
+        description: t('adminLayout.productEditPageDescription'),
+        hasOwnHeader: true,
+    },
     'admin-categories-management': {
         title: t('adminLayout.categoriesPageTitle'),
         description: t('adminLayout.categoriesPageDescription'),

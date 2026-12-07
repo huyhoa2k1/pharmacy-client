@@ -491,6 +491,8 @@ export default {
     productsPageDescription: 'Track categories, prices, stock, and promotions.',
     productCreatePageTitle: 'Add product',
     productCreatePageDescription: 'Create a new product and set up its sales information.',
+    productEditPageTitle: 'Edit product',
+    productEditPageDescription: 'Update product information. The price cannot be changed.',
     categoriesPageTitle: 'Category management',
     categoriesPageDescription: 'Organize product categories so customers can find them easily.',
     brandsPageTitle: 'Brand management',
@@ -536,6 +538,7 @@ export default {
     searchProduct: 'Search products',
   },
   adminProducts: {
+    editProduct: 'Edit product',
     searchLabel: 'Search products',
     searchPlaceholder: 'Search by name, code, or brand...',
     filterLabel: 'Filter products',
@@ -595,6 +598,10 @@ export default {
   },
   adminProductCreate: {
     pageTitle: 'Add new product',
+    editPageTitle: 'Edit product',
+    productLoadError: 'Failed to load product information',
+    updateSuccess: 'Product updated successfully',
+    updateFailed: 'Failed to update product. Please check the information again.',
     nameLabel: 'Product name',
     namePlaceholder: 'Product name',
     brandLabel: 'Brand',

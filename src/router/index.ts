@@ -131,6 +131,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/admin/products-management/:id/edit',
+      name: 'admin-product-edit',
+      component: () => import('@/views/Admin/ProductManagement/create/product/index.vue'),
+      meta: {
+        layout: AdminLayout,
+        titleKey: 'adminLayout.productEditPageTitle',
+        roles: [],
+      },
+    },
+    {
       path: '/admin/categories-management',
       name: 'admin-categories-management',
       component: () => import('@/views/Admin/CategoryManagement/index.vue'),

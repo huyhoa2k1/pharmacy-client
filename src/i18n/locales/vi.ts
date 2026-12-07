@@ -499,6 +499,8 @@ export default {
     productsPageDescription: 'Theo dõi danh mục, giá bán, tồn kho và chương trình khuyến mãi.',
     productCreatePageTitle: 'Thêm sản phẩm',
     productCreatePageDescription: 'Tạo sản phẩm mới và thiết lập thông tin bán hàng.',
+    productEditPageTitle: 'Chỉnh sửa sản phẩm',
+    productEditPageDescription: 'Cập nhật thông tin sản phẩm. Giá bán không thể thay đổi.',
     categoriesPageTitle: 'Quản lý danh mục',
     categoriesPageDescription: 'Sắp xếp danh mục sản phẩm để khách hàng dễ tìm kiếm.',
     brandsPageTitle: 'Quản lý thương hiệu',
@@ -545,6 +547,7 @@ export default {
     searchProduct: 'Tìm sản phẩm',
   },
   adminProducts: {
+    editProduct: 'Chỉnh sửa sản phẩm',
     searchLabel: 'Tìm sản phẩm',
     searchPlaceholder: 'Tìm tên, mã hoặc thương hiệu...',
     filterLabel: 'Lọc sản phẩm',
@@ -605,6 +608,10 @@ export default {
   },
   adminProductCreate: {
     pageTitle: 'Thêm sản phẩm mới',
+    editPageTitle: 'Chỉnh sửa sản phẩm',
+    productLoadError: 'Không thể tải thông tin sản phẩm',
+    updateSuccess: 'Cập nhật sản phẩm thành công',
+    updateFailed: 'Cập nhật sản phẩm thất bại. Vui lòng kiểm tra lại thông tin.',
     nameLabel: 'Tên sản phẩm',
     namePlaceholder: 'Tên sản phẩm',
     brandLabel: 'Thương hiệu',

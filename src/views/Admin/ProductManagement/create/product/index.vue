@@ -1,6 +1,6 @@
 <template>
     <div class="admin-product-create">
-        <a-page-header :title="t('adminProductCreate.pageTitle')" />
+        <a-page-header :title="isEdit ? t('adminProductCreate.editPageTitle') : t('adminProductCreate.pageTitle')" />
 
         <a-card>
             <a-form ref="formRef" :model="form" :rules="rules" layout="vertical" class="product-form">
@@ -21,7 +21,7 @@
 
                     <a-col :span="12">
                         <a-form-item :label="t('adminProductCreate.priceLabel')" name="price">
-                            <a-input-number v-model:value="form.price" :min="0" style="width: 100%"
+                            <a-input-number v-model:value="form.price" :min="0" style="width: 100%" :disabled="isEdit"
                                 :formatter="priceFormatter" :parser="priceParser"
                                 :placeholder="t('adminProductCreate.pricePlaceholder')" />
                         </a-form-item>
@@ -64,7 +64,7 @@
                         <a-button type="primary" @click="submitForm" :loading="submitting">
                             {{ t('adminProductCreate.save') }}
                         </a-button>
-                        <a-button class="ml-2" @click="resetForm">{{ t('adminProductCreate.reset') }}</a-button>
+                        <a-button v-if="!isEdit" class="ml-2" @click="resetForm">{{ t('adminProductCreate.reset') }}</a-button>
                     </a-col>
                 </a-row>
             </a-form>
@@ -82,7 +82,7 @@ defineOptions({ name: 'AdminProductCreate' })
 import type { FormInstance } from 'ant-design-vue'
 import { message } from 'ant-design-vue'
 import { ref, reactive, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import ClassicEditor from '@ckeditor/ckeditor5-build-classic'
 import { BrandService } from '@/api/services/brand'
@@ -100,6 +100,9 @@ type UploadItem = {
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
+const productId = route.params.id ? Number(route.params.id) : null
+const isEdit = productId !== null
 const formRef = ref<FormInstance | null>(null)
 const submitting = ref(false)
 const brands = ref<IGetBrandResponse[]>([])
@@ -165,6 +168,28 @@ const fetchBrands = async () => {
         brands.value = await BrandService.getAllBrands()
     } catch {
         message.error(t('adminProductCreate.brandsLoadError'))
+    }
+}
+
+const loadProduct = async () => {
+    if (productId === null) return
+    try {
+        const product = await ProductService.getProductById(productId)
+        form.name = product.name
+        form.description = product.description
+        form.price = product.price
+        form.discount = product.discount
+        form.amount = product.amount
+        form.brandId = product.brand?.id ?? null
+        fileList.value = (product.imageUrl ?? []).map((url, index) => ({
+            uid: `existing-${index}`,
+            name: `image-${index + 1}`,
+            status: 'done',
+            url,
+        }))
+    } catch {
+        message.error(t('adminProductCreate.productLoadError'))
+        router.push({ name: 'admin-products-management' })
     }
 }
 
@@ -241,11 +266,20 @@ const submitForm = async () => {
         }
 
         submitting.value = true
-        const files = fileList.value.map((file) => file.originFileObj || file) as File[]
-        const uploadForm = new FormData()
-        files.forEach((file) => uploadForm.append('files', file))
+        const existingUrls = fileList.value
+            .filter((file) => !file.originFileObj && file.url)
+            .map((file) => file.url as string)
+        const newFiles = fileList.value
+            .filter((file) => file.originFileObj)
+            .map((file) => file.originFileObj as File)
 
-        const imageUrl = await ProductService.uploadProductImages(uploadForm)
+        let uploadedUrls: string[] = []
+        if (newFiles.length) {
+            const uploadForm = new FormData()
+            newFiles.forEach((file) => uploadForm.append('files', file))
+            uploadedUrls = await ProductService.uploadProductImages(uploadForm)
+        }
+        const imageUrl = [...existingUrls, ...uploadedUrls]
 
         const payload: ICreateProductRequest = {
             slug: buildSlug(form.name),
@@ -258,18 +292,24 @@ const submitForm = async () => {
             imageUrl,
         }
 
-        await ProductService.createProduct(payload)
-        message.success(t('adminProductCreate.createSuccess'))
+        if (isEdit) {
+            await ProductService.updateProduct(productId, payload)
+            message.success(t('adminProductCreate.updateSuccess'))
+        } else {
+            await ProductService.createProduct(payload)
+            message.success(t('adminProductCreate.createSuccess'))
+        }
         router.push({ name: 'admin-products-management' })
     } catch {
-        message.error(t('adminProductCreate.createFailed'))
+        message.error(isEdit ? t('adminProductCreate.updateFailed') : t('adminProductCreate.createFailed'))
     } finally {
         submitting.value = false
     }
 }
 
-onMounted(() => {
-    fetchBrands()
+onMounted(async () => {
+    await fetchBrands()
+    await loadProduct()
 })
 </script>
 
