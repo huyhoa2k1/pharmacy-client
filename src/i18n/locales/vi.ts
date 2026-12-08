@@ -213,6 +213,8 @@ export default {
     sortPriceDesc: 'Giá: Cao đến thấp',
     emptyTitle: 'Không tìm thấy sản phẩm phù hợp',
     emptyDesc: 'Hãy thử điều chỉnh khoảng giá hoặc lựa chọn thương hiệu khác.',
+    loadMore: 'Xem thêm {count} sản phẩm',
+    allViewed: 'Bạn đã xem hết sản phẩm',
   },
   productDetail: {
     quantity: 'Số lượng',

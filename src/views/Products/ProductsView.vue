@@ -26,9 +26,20 @@
           </div>
         </header>
 
-        <div v-if="data.length" class="products">
-          <ProductCard v-for="item in data" :key="item.id" :data="item" />
-        </div>
+        <template v-if="data.length">
+          <div class="products">
+            <ProductCard v-for="item in data" :key="item.id" :data="item" />
+          </div>
+
+          <div class="catalogue__more">
+            <button v-if="remaining > 0" type="button" class="catalogue__more-btn" :disabled="loadingMore"
+              @click="loadMore">
+              <i :class="loadingMore ? 'pi pi-spin pi-spinner' : 'pi pi-angle-double-down'" aria-hidden="true"></i>
+              <span>{{ t('products.loadMore', { count: remaining }) }}</span>
+            </button>
+            <p v-else class="catalogue__end">{{ t('products.allViewed') }}</p>
+          </div>
+        </template>
 
         <div v-else-if="!loading" class="catalogue__empty">
           <i class="pi pi-search" aria-hidden="true"></i>
@@ -64,22 +75,44 @@ const resultSummary = computed(() => {
 })
 
 const loading = ref(true)
+const loadingMore = ref(false)
+const page = ref(0)
+
+const remaining = computed(() =>
+  Math.max((response.value?.totalElements ?? 0) - data.value.length, 0),
+)
+
+const fetchPage = (pageNo: number) =>
+  ProductService.getProductsByCategory(Number(route.params.categoryId), {
+    brandIds: filters.value.brands,
+    minPrice: filters.value.priceFrom,
+    maxPrice: filters.value.priceTo,
+    sortDirection: sort.value,
+    page: pageNo,
+  })
 
 const getAllProductsByCategory = async () => {
-  const categoryId = Number(route.params.categoryId)
   loading.value = true
   try {
-    const res = await ProductService.getProductsByCategory(categoryId, {
-      brandIds: filters.value.brands,
-      minPrice: filters.value.priceFrom,
-      maxPrice: filters.value.priceTo,
-      sortDirection: sort.value,
-    })
-
+    const res = await fetchPage(0)
+    page.value = 0
     response.value = res
     data.value = res.content
   } finally {
     loading.value = false
+  }
+}
+
+const loadMore = async () => {
+  if (loadingMore.value || remaining.value <= 0) return
+  loadingMore.value = true
+  try {
+    const res = await fetchPage(page.value + 1)
+    page.value += 1
+    response.value = res
+    data.value = [...data.value, ...res.content]
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -185,6 +218,40 @@ h1 {
 
 .catalogue__loading {
   min-height: 320px;
+}
+
+.catalogue__more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-xl);
+}
+
+.catalogue__more-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-sm) var(--space-lg);
+  border: 0;
+  background: transparent;
+  color: #059669;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catalogue__more-btn i {
+  font-size: 1.5rem;
+}
+
+.catalogue__more-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.catalogue__end {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 0.9375rem;
 }
 
 .catalogue__empty {
