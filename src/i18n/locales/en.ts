@@ -207,6 +207,8 @@ export default {
     sortPriceDesc: 'Price: High to low',
     emptyTitle: 'No matching products found',
     emptyDesc: 'Try adjusting the price range or choosing a different brand.',
+    loadMore: 'View {count} more products',
+    allViewed: 'You have viewed all products',
   },
   productDetail: {
     quantity: 'Quantity',
