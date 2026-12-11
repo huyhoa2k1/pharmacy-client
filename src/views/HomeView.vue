@@ -6,6 +6,8 @@ import type { IGetProductResponse } from '@/api/models/product'
 import { ProductService } from '@/api/services/product'
 import type { IGetCategoryResponse } from '@/api/models/category'
 import { CategoryService } from '@/api/services/category'
+import { SiteImageService } from '@/api/services/siteImage'
+import type { ISiteImages } from '@/api/models/siteImage'
 import ProductCard from '@/components/ProductCard/ProductCard.vue'
 import Carousel from 'primevue/carousel'
 import { debounce } from 'lodash'
@@ -28,6 +30,12 @@ const isLoadingCategories = ref(true)
 const productsError = ref('')
 const categoriesError = ref('')
 const saleNow = ref(Date.now())
+const siteImages = ref<ISiteImages>({
+  HERO_SLIDES: [],
+  HERO_BACKGROUND: [],
+  FLASH_SALE_BANNER: [],
+  BEST_SELLER_BANNER: [],
+})
 const searchPlaceholderSuggestions = computed(() => [
   t('home.searchPlaceholder1'),
   t('home.searchPlaceholder2'),
@@ -47,28 +55,18 @@ const carouselResponsiveOptions = [
   { breakpoint: '768px', numVisible: 2, numScroll: 1 },
   { breakpoint: '576px', numVisible: 1, numScroll: 1 },
 ]
-const heroPromotions = computed(() => [
-  {
-    image:
-      'https://production-cdn.pharmacity.io/digital/1590x0/plain/e-com/images/banners/20260131173232-0-hen.png?versionId=NH2BO4kn.nEaKeq4MxOqa2xoqdyuubR7',
-    alt: t('home.heroPromoAlt1'),
-  },
-  {
-    image:
-      'https://production-cdn.pharmacity.io/digital/1590x0/plain/e-com/images/banners/20260723075253-0-592_254-hero.jpg?versionId=esUJ2VFBPscRAM5QUe4ggCPiFuklQmEX',
-    alt: t('home.heroPromoAlt2'),
-  },
-  {
-    image:
-      'https://production-cdn.pharmacity.io/digital/1590x0/plain/e-com/images/banners/20260813093633-0-1184x508.png?versionId=wo2fTjTd7696vv8jyJyXbAjILbyc8wIQ',
-    alt: t('home.heroPromoAlt3'),
-  },
-  {
-    image:
-      'https://production-cdn.pharmacity.io/digital/1590x0/plain/e-com/images/banners/20260818085806-0-Bw.png?versionId=FbNAOyazW.1EQtZij7SBLz6wEApRj_hZ',
-    alt: t('home.heroPromoAlt4'),
-  },
-])
+const heroPromotions = computed(() =>
+  siteImages.value.HERO_SLIDES.map((image, index) => ({
+    image,
+    alt: t(`home.heroPromoAlt${(index % 4) + 1}`),
+  })),
+)
+const heroBackgroundStyle = computed(() => {
+  const [image] = siteImages.value.HERO_BACKGROUND
+  return image ? { backgroundImage: `url('${encodeURI(image)}')` } : {}
+})
+const flashSaleBanner = computed(() => siteImages.value.FLASH_SALE_BANNER[0])
+const bestSellerBanner = computed(() => siteImages.value.BEST_SELLER_BANNER[0])
 const heroPromotionResponsiveOptions = [
   { breakpoint: '768px', numVisible: 1, numScroll: 1 },
   { breakpoint: '576px', numVisible: 1, numScroll: 1 },
@@ -200,6 +198,11 @@ watch([isLoadingProducts, isLoadingCategories], async ([products, categories]) =
 })
 
 onMounted(() => {
+  SiteImageService.getAll()
+    .then((images) => {
+      siteImages.value = images
+    })
+    .catch(() => undefined)
   getProducts()
   getCategories()
   animateSearchPlaceholder()
@@ -218,7 +221,7 @@ onUnmounted(() => {
   <main class="homepage">
     <vue-particles v-if="particleOptions" id="homeParticles" class="particles" :options="particleOptions" />
     <section class="hero" :aria-label="t('home.heroAriaLabel')">
-      <div class="hero__masthead"></div>
+      <div class="hero__masthead" :style="heroBackgroundStyle"></div>
 
       <div class="hero__search-panel">
         <form class="hero__search" role="search" @submit.prevent="submitSearch">
@@ -258,19 +261,19 @@ onUnmounted(() => {
         <a href="#recommendations">
           <i class="pi pi-comments" aria-hidden="true"></i>
           <span><strong>{{ t('home.serviceConsultTitle') }}</strong><small>{{ t('home.serviceConsultDesc')
-          }}</small></span>
+              }}</small></span>
           <i class="pi pi-angle-right" aria-hidden="true"></i>
         </a>
         <a href="#categories">
           <i class="pi pi-map-marker" aria-hidden="true"></i>
           <span><strong>{{ t('home.serviceLocateTitle') }}</strong><small>{{ t('home.serviceLocateDesc')
-          }}</small></span>
+              }}</small></span>
           <i class="pi pi-angle-right" aria-hidden="true"></i>
         </a>
       </div>
 
-      <Carousel class="hero__promotions" :value="heroPromotions" :num-visible="2" :num-scroll="1"
-        :responsive-options="heroPromotionResponsiveOptions" :show-indicators="false">
+      <Carousel v-if="heroPromotions.length" class="hero__promotions" :value="heroPromotions" :num-visible="2"
+        :num-scroll="1" :responsive-options="heroPromotionResponsiveOptions" :show-indicators="false">
         <template #item="slotProps">
           <a class="hero__promotion-card" href="#recommendations">
             <img :src="slotProps.data.image" :alt="slotProps.data.alt" />
@@ -311,8 +314,7 @@ onUnmounted(() => {
     <section v-if="isLoadingProducts || productsError || saleProducts.length > 0" id="recommendations"
       data-tour="home-flash-sale" class="homepage__section" aria-labelledby="sale-heading">
       <div class="flash-sale">
-        <img class="flash-sale__banner"
-          src="https://prod-cdn.pharmacity.io/e-com/images/flashsale/20260805020324-0-Home_Flashsale_web.png?versionId=qcHQ6.0JKKgkZNotOyzH659ni7BfmvOf"
+        <img v-if="flashSaleBanner" class="flash-sale__banner" :src="flashSaleBanner"
           :alt="t('home.flashSaleBannerAlt')" />
 
         <div class="flash-sale__content">
@@ -360,6 +362,7 @@ onUnmounted(() => {
     </section>
 
     <section class="homepage__section" data-tour="home-best-sellers" aria-labelledby="best-sellers-heading">
+      <img v-if="bestSellerBanner" class="best-sellers__banner" :src="bestSellerBanner" alt="" />
       <div class="section-heading section-heading--with-action">
         <div>
           <p class="section-heading__eyebrow">{{ t('home.bestSellersEyebrow') }}</p>
@@ -424,7 +427,7 @@ onUnmounted(() => {
   position: absolute;
   inset: 0 0 auto;
   min-height: clamp(260px, 28vw, 365px);
-  background: url('https://prod-cdn.pharmacity.io/e-com/images/banners/20260731041315-0-imaget8.png?versionId=uX2n4Zbnx9m_oAMvbi3qjabhH8op4PJX') center / cover no-repeat;
+  background: center / cover no-repeat;
 }
 
 .section-heading__eyebrow {
@@ -786,6 +789,15 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-lg);
+}
+
+.best-sellers__banner {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  margin-bottom: var(--space-lg);
+  border-radius: var(--radius-lg);
+  object-fit: cover;
 }
 
 .flash-sale {
