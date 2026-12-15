@@ -50,9 +50,12 @@
           </div>
         </template>
         <template v-else-if="column.dataIndex === 'categoryId'"><span class="category-reference">{{
-          t('adminBrands.categoryReference', { id: record.categoryId }) }}</span></template>
+          categoryLabelById.get(record.categoryId) ?? t('adminBrands.categoryReference', { id: record.categoryId }) }}</span></template>
         <template v-else-if="column.key === 'action'">
-          <AdminActionMenu :items="[{ key: 'delete', label: t('adminBrands.deleteBrand'), danger: true }]"
+          <AdminActionMenu :items="[
+            { key: 'edit', label: t('adminBrands.editBrand') },
+            { key: 'delete', label: t('adminBrands.deleteBrand'), danger: true },
+          ]"
             :label="t('adminBrands.rowActionsLabel')" @select="handleRowAction(record, $event)" />
         </template>
       </template>
@@ -62,9 +65,11 @@
       </template>
     </AdminDataTable>
 
-    <AdminModal :open="createModalVisible" :title="t('adminBrands.createModalTitle')"
-      :ok-text="t('adminBrands.createModalOk')" :loading="creating" @update:open="createModalVisible = $event"
-      @confirm="handleCreateBrand" @cancel="closeCreateModal">
+    <AdminModal :open="createModalVisible"
+      :title="editingBrand ? t('adminBrands.editModalTitle') : t('adminBrands.createModalTitle')"
+      :ok-text="editingBrand ? t('adminBrands.editModalOk') : t('adminBrands.createModalOk')" :loading="creating"
+      @update:open="createModalVisible = $event"
+      @confirm="handleSubmitBrand" @cancel="closeCreateModal">
       <a-form layout="vertical">
         <a-form-item :label="t('adminBrands.imageLabel')"><a-upload accept="image/*" :custom-request="uploadImage"
             :show-upload-list="false"><a-button :icon="h(UploadOutlined)">{{ t('adminBrands.chooseImage')
@@ -122,6 +127,7 @@ const pageSize = ref(10)
 const loading = ref(true)
 const loadError = ref(false)
 const creating = ref(false)
+const editingBrand = ref<IGetBrandResponse | null>(null)
 const createForm = reactive({ name: '', slug: '', categoryId: null as number | null })
 
 const columns = computed(() => [
@@ -136,12 +142,24 @@ const columns = computed(() => [
   { title: t('adminBrands.columnCategory'), dataIndex: 'categoryId', key: 'categoryId', width: 180 },
   { title: t('adminBrands.columnAction'), key: 'action', width: 96, fixed: 'right' },
 ])
-const categoryOptions = computed(() =>
-  categories.value.map((category) => ({ label: category.name, value: category.id })),
+const categoryLabelOf = (category: IGetCategoryResponse) =>
+  category.parentName ? `${category.parentName} / ${category.name}` : category.name
+const categoryLabelById = computed(
+  () => new Map(categories.value.map((category) => [category.id, categoryLabelOf(category)])),
 )
+// Brands can only be moved into leaf categories (those with no children).
+const categoryOptions = computed(() => {
+  const parentIds = new Set(categories.value.map((category) => category.parentId))
+  return categories.value
+    .filter((category) => !parentIds.has(category.id))
+    .map((category) => ({ label: categoryLabelOf(category), value: category.id }))
+})
 const categoryFilterOptions = computed(() => [
   { label: t('adminBrands.allCategories'), value: 'all' },
-  ...categoryOptions.value,
+  ...categories.value.map((category) => ({
+    label: categoryLabelOf(category),
+    value: category.id,
+  })),
 ])
 const filteredBrands = computed(() => {
   const keyword = searchText.value.trim().toLocaleLowerCase('vi-VN')
@@ -193,34 +211,55 @@ const loadCategories = async () => {
 }
 const openCreateModal = async () => {
   await loadCategories()
+  editingBrand.value = null
+  createModalVisible.value = true
+}
+const openEditModal = async (brand: IGetBrandResponse) => {
+  await loadCategories()
+  editingBrand.value = brand
+  createForm.name = brand.name
+  createForm.slug = brand.slug
+  createForm.categoryId = brand.categoryId
   createModalVisible.value = true
 }
 const closeCreateModal = () => {
   createModalVisible.value = false
+  editingBrand.value = null
   createForm.name = ''
   createForm.slug = ''
   createForm.categoryId = null
   imagePreview.value = null
   selectedImageFile.value = null
 }
-const handleCreateBrand = async () => {
+const handleSubmitBrand = async () => {
   if (!createForm.name.trim() || !createForm.slug.trim() || !createForm.categoryId) {
     message.warning(t('adminBrands.fillFieldsWarning'))
     return
   }
+  const editing = editingBrand.value
   creating.value = true
   try {
-    await BrandService.createBrand(
-      createForm.name.trim(),
-      createForm.slug.trim(),
-      createForm.categoryId,
-    )
-    message.success(t('adminBrands.createSuccess'))
+    if (editing) {
+      await BrandService.updateBrand(
+        editing.id,
+        createForm.name.trim(),
+        createForm.slug.trim(),
+        createForm.categoryId,
+      )
+      message.success(t('adminBrands.updateSuccess'))
+    } else {
+      await BrandService.createBrand(
+        createForm.name.trim(),
+        createForm.slug.trim(),
+        createForm.categoryId,
+      )
+      message.success(t('adminBrands.createSuccess'))
+    }
     closeCreateModal()
     await loadBrands()
   } catch (error) {
     console.error(error)
-    message.error(t('adminBrands.createFailed'))
+    message.error(editing ? t('adminBrands.updateFailed') : t('adminBrands.createFailed'))
   } finally {
     creating.value = false
   }
@@ -248,6 +287,7 @@ const confirmDelete = (ids: number[]) =>
 const confirmDeleteSelected = () => confirmDelete(selectedRowKeys.value)
 const handleRowAction = (brand: IGetBrandResponse, action: string) => {
   if (action === 'delete') confirmDelete([brand.id])
+  if (action === 'edit') openEditModal(brand)
 }
 const uploadImage = async ({
   file,

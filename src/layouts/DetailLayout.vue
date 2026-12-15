@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="ts">
-import type { IGetCategoryResponse } from '@/api/models/category';
+import type { ICategoryTreeNode } from '@/api/models/category';
 import { CategoryService } from '@/api/services/category';
 import Footer from '@/components/Footer/Footer.vue';
 import Header from '@/components/Header/Header.vue';
@@ -25,11 +25,10 @@ import BackToTop from '@/components/common/back-to-top/index.vue';
 import { onMounted, ref } from 'vue';
 import FloatingChat from '@/components/Chat/FloatingChat.vue';
 
-const categories = ref<IGetCategoryResponse[]>([]);
+const categories = ref<ICategoryTreeNode[]>([]);
 
 const fetchCategories = async () => {
-    const res = await CategoryService.getAllCategories();
-    categories.value = res;
+    categories.value = await CategoryService.getCategoryTree();
 };
 
 onMounted(() => {

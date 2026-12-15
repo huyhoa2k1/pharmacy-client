@@ -19,7 +19,7 @@ import { useBreadcrumb } from '@/composable/useBreadcrumb'
 
 const route = useRoute()
 const { t, locale } = useI18n()
-const { getCategoryName } = useBreadcrumb()
+const { getCategoryTrail } = useBreadcrumb()
 type BreadcrumbItem = {
     label: string
     link: string | null
@@ -43,24 +43,25 @@ const buildBreadcrumbs = async () => {
         : { label: t('common.home'), link: '/' })
 
     if (route.name === 'products') {
-        const categoryName = await getCategoryName(Number(route.params.categoryId))
+        const trail = await getCategoryTrail(Number(route.params.categoryId))
+        const current = trail[trail.length - 1]
+        const ancestors = trail.slice(0, -1).map(c => ({ label: c.name, link: `/${c.id}/products` }))
         if (base.length) {
-            // replace the last breadcrumb (the products route) with the category name
-            base[base.length - 1].label = categoryName
-            base[base.length - 1].link = null
+            // replace the last breadcrumb (the products route) with the category path
+            base.splice(base.length - 1, 1, ...ancestors, { label: current.name, link: null })
         } else {
-            base.push({ label: categoryName, link: null })
+            base.push(...ancestors, { label: current.name, link: null })
         }
         return base
     }
 
     if (route.name === 'product-detail') {
-        const categoryName = await getCategoryName(Number(route.params.categoryId))
+        const trail = await getCategoryTrail(Number(route.params.categoryId))
 
-        base.splice(1, 0, {
-            label: categoryName,
-            link: `/${route.params.categoryId}/products`
-        })
+        base.splice(1, 0, ...trail.map(c => ({
+            label: c.name,
+            link: `/${c.id}/products`
+        })))
     }
 
     return base

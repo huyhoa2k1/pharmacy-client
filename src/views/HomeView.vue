@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { IGetProductResponse } from '@/api/models/product'
 import { ProductService } from '@/api/services/product'
-import type { IGetCategoryResponse } from '@/api/models/category'
+import type { ICategoryTreeNode } from '@/api/models/category'
 import { CategoryService } from '@/api/services/category'
 import { SiteImageService } from '@/api/services/siteImage'
 import type { ISiteImages } from '@/api/models/siteImage'
@@ -21,7 +21,7 @@ const { t } = useI18n()
 const { startTourIfFirstVisit } = useTour()
 const saleProducts = ref<IGetProductResponse[]>([])
 const bestSellers = ref<IGetProductResponse[]>([])
-const categories = ref<IGetCategoryResponse[]>([])
+const categories = ref<ICategoryTreeNode[]>([])
 const searchTerm = ref('')
 const searchResults = ref<IGetProductResponse[]>([])
 const isSearching = ref(false)
@@ -110,7 +110,7 @@ const getCategories = async () => {
   isLoadingCategories.value = true
   categoriesError.value = ''
   try {
-    categories.value = await CategoryService.getAllCategories()
+    categories.value = await CategoryService.getCategoryTree()
   } catch {
     categoriesError.value = t('home.categoriesLoadError')
   } finally {
