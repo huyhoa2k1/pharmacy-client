@@ -48,6 +48,7 @@
             </div>
           </div>
         </template>
+        <template v-else-if="column.dataIndex === 'parentName'">{{ record.parentName || '—' }}</template>
         <template v-else-if="column.key === 'action'">
           <AdminActionMenu
             :items="[
@@ -85,6 +86,11 @@
         </a-form-item>
         <a-form-item :label="t('adminCategories.slugLabel')" name="slug" required>
           <a-input v-model:value="createForm.slug" :placeholder="t('adminCategories.slugPlaceholder')" />
+        </a-form-item>
+        <a-form-item :label="t('adminCategories.parentLabel')" name="parentId">
+          <a-select v-model:value="createForm.parentId" allow-clear :disabled="editingHasChildren"
+            :placeholder="t('adminCategories.parentPlaceholder')" :options="parentOptions" />
+          <p v-if="editingHasChildren" class="field-help">{{ t('adminCategories.parentDisabledHelp') }}</p>
         </a-form-item>
       </a-form>
     </AdminModal>
@@ -125,7 +131,19 @@ const pageSize = ref(10)
 const loading = ref(true)
 const loadError = ref(false)
 const creating = ref(false)
-const createForm = reactive({ name: '', slug: '' })
+const createForm = reactive({ name: '', slug: '', parentId: undefined as number | undefined })
+
+const editingHasChildren = computed(
+  () =>
+    !!editingCategory.value &&
+    categories.value.some((category) => category.parentId === editingCategory.value?.id),
+)
+// Only top-level categories can be parents; a category cannot be its own parent.
+const parentOptions = computed(() =>
+  categories.value
+    .filter((category) => !category.parentId && category.id !== editingCategory.value?.id)
+    .map((category) => ({ label: category.name, value: category.id })),
+)
 
 const columns = computed(() => [
   {
@@ -135,7 +153,8 @@ const columns = computed(() => [
     width: 320,
     sorter: (a: IGetCategoryResponse, b: IGetCategoryResponse) => a.name.localeCompare(b.name),
   },
-  { title: t('adminCategories.columnSlug'), dataIndex: 'slug', key: 'slug', width: 320 },
+  { title: t('adminCategories.columnSlug'), dataIndex: 'slug', key: 'slug', width: 240 },
+  { title: t('adminCategories.columnParent'), dataIndex: 'parentName', key: 'parentName', width: 240 },
   { title: t('adminCategories.columnAction'), key: 'action', width: 96, fixed: 'right' },
 ])
 
@@ -184,6 +203,7 @@ const openEditModal = (category: IGetCategoryResponse) => {
   editingCategory.value = category
   createForm.name = category.name
   createForm.slug = category.slug
+  createForm.parentId = category.parentId ?? undefined
   imagePreview.value = category.imageUrl || null
   selectedImageFile.value = null
   removeImage.value = false
@@ -193,6 +213,7 @@ const closeCreateModal = () => {
   createModalVisible.value = false
   createForm.name = ''
   createForm.slug = ''
+  createForm.parentId = undefined
   imagePreview.value = null
   selectedImageFile.value = null
   removeImage.value = false
@@ -225,10 +246,16 @@ const handleSubmitCategory = async () => {
         createForm.name.trim(),
         createForm.slug.trim(),
         imageUrl,
+        createForm.parentId ?? 0,
       )
       message.success(t('adminCategories.updateSuccess'))
     } else {
-      await CategoryService.createCategory(createForm.name.trim(), createForm.slug.trim(), imageUrl)
+      await CategoryService.createCategory(
+        createForm.name.trim(),
+        createForm.slug.trim(),
+        imageUrl,
+        createForm.parentId,
+      )
       message.success(t('adminCategories.createSuccess'))
     }
     closeCreateModal()

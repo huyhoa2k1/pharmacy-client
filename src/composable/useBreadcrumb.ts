@@ -1,23 +1,32 @@
-import { ref } from 'vue'
 import { CategoryService } from '@/api/services/category'
 
+interface ICategoryCrumb {
+  id: number
+  name: string
+}
+
 const cache = {
-  category: new Map(),
+  trail: new Map<number, ICategoryCrumb[]>(),
 }
 
 export function useBreadcrumb() {
-  const getCategoryName = async (id: number) => {
-    if (cache.category.has(id)) {
-      return cache.category.get(id)
+  // Returns [parent?, category] so breadcrumbs can show the full path.
+  const getCategoryTrail = async (id: number): Promise<ICategoryCrumb[]> => {
+    const cached = cache.trail.get(id)
+    if (cached) {
+      return cached
     }
 
-    // 👉 gọi API thật
     const category = await CategoryService.getCategoryById(id)
-    const name = category.name
+    const trail: ICategoryCrumb[] = []
+    if (category.parentId && category.parentName) {
+      trail.push({ id: category.parentId, name: category.parentName })
+    }
+    trail.push({ id: category.id, name: category.name })
 
-    cache.category.set(id, name)
-    return name
+    cache.trail.set(id, trail)
+    return trail
   }
 
-  return { getCategoryName }
+  return { getCategoryTrail }
 }
