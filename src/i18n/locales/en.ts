@@ -197,6 +197,8 @@ export default {
   },
   products: {
     filterAriaLabel: 'Product filters',
+    filterButton: 'Filters',
+    viewResults: 'View results',
     eyebrow: 'Shop by category',
     title: 'Product list',
     resultCount: '{count} products',
@@ -412,6 +414,8 @@ export default {
     columnAction: 'Action',
     searchRecipientPlaceholder: 'Search recipient name',
     searchPhonePlaceholder: 'Search phone number',
+    searchAnyPlaceholder: 'Search order code, name or phone',
+    emptyList: 'No matching orders',
     viewDetails: 'View details',
     paymentCash: 'Cash',
     paymentOnline: 'Online payment',

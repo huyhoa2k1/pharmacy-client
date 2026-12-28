@@ -9,24 +9,24 @@
                     </div>
                     <div>
                         <button @click="$emit('showDrawer')" class="promotion-button">{{ t('cartSummary.chooseCode')
-                            }}</button>
+                        }}</button>
                     </div>
                 </div>
             </div>
         </div>
         <div>
-            <div
-                class="cart-summary-card grid grid-flow-col items-center gap-2 md:grid-flow-row md:items-start md:gap-4">
+            <div class="cart-summary-card grid grid-flow-col items-center gap-2 md:grid-flow-row md:items-start md:gap-4"
+                :class="{ 'cart-summary-card--bar': isCartPage }">
                 <div class="grid gap-4">
-                    <div class="hidden grid-flow-col items-center justify-between gap-2 md:grid">
+                    <div class="summary-row hidden grid-flow-col items-center justify-between gap-2 md:grid">
                         <p class="text-sm text-neutral-900">{{ t('cartSummary.subtotal') }}</p>
                         <p class="text-sm font-semibold text-neutral-900">{{ formattedSubTotal }}</p>
                     </div>
-                    <div class="hidden grid-flow-col items-center justify-between gap-2 md:grid">
+                    <div class="summary-row hidden grid-flow-col items-center justify-between gap-2 md:grid">
                         <p class="text-sm text-neutral-900">{{ t('cartSummary.promotionDiscount') }}</p>
                         <p class="text-sm font-semibold text-neutral-900">-</p>
                     </div>
-                    <div class="hidden grid-flow-col items-center justify-between gap-2 md:grid">
+                    <div class="summary-row hidden grid-flow-col items-center justify-between gap-2 md:grid">
                         <p class="text-sm text-neutral-900">{{ t('cartSummary.productDiscount') }}</p>
                         <p class="text-sm font-semibold text-neutral-900">-</p>
                     </div>
@@ -40,7 +40,7 @@
                             <span :class="{ 'shipping-free': hasShippingCost }">{{ shippingText }}</span>
                         </p>
                     </div>
-                    <div class="summary-divider hidden w-full md:block"></div>
+                    <div class="summary-divider summary-row hidden w-full md:block"></div>
                     <div
                         class="grid items-center justify-items-end gap-0.5 md:grid-flow-col md:justify-between md:gap-2">
                         <p class="text-sm text-neutral-900 md:text-base md:font-semibold">{{ t('cartSummary.total') }}
@@ -87,7 +87,6 @@ defineEmits(['showDrawer', 'submitOrder']);
 
 const router = useRouter();
 const isCartPage = router.currentRoute.value.name === 'cart';
-console.log('isCartPage:', isCartPage, router.currentRoute.value.name);
 
 // Parse price từ string hoặc number
 const parsePrice = (price: string | number | undefined): number => {
@@ -215,9 +214,34 @@ const totalQuantity = computed(() => {
     }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
     .cart-right {
         position: static;
+    }
+
+    .cart-summary-card--bar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        border-width: 1px 0 0;
+        border-radius: 0;
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .cart-summary-card--bar .summary-row {
+        display: none !important;
+    }
+
+    .cart-summary-card--bar :deep(.ant-btn) {
+        width: auto;
+        flex: 0 0 auto;
     }
 }
 </style>

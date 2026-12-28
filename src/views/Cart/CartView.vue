@@ -1,11 +1,12 @@
 <template>
     <div :class="['cart-view', cartItems.length > 0 ? 'cart-no-empty' : 'cart-empty']">
         <div :class="[cartItems.length > 0 ? 'cart-left' : 'cart-left-empty']" data-tour="cart-items">
-            <div class="p-3">
+            <div class="cart-panel">
                 <div class="flex justify-between items-center">
                     <h3 v-if="cartItems.length > 0" class="text-2xl font-bold">{{ t('cart.title', {
                         count:
-                        cartItems.length }) }}</h3>
+                            cartItems.length
+                    }) }}</h3>
                     <a-popconfirm :title="t('cart.clearConfirmTitle')" :ok-text="t('cart.clearConfirmOk')"
                         :cancel-text="t('cart.clearConfirmCancel')" @confirm="confirm" @cancel="cancel">
                         <button class="cart-clear-button" v-if="cartItems.length > 0">{{ t('cart.clearAll') }}</button>
@@ -16,24 +17,16 @@
                         <p>{{ t('cart.freeShipping') }}</p>
                     </div>
                     <div class="grid gap-4">
-                        <div v-if="cartItems.length > 0"
-                            class="hidden grid-cols-[calc(16rem/16)_1fr_calc(24rem/16)] items-center gap-4 md:grid">
+                        <div v-if="cartItems.length > 0" class="cart-head">
                             <a-checkbox :checked="checkedAll" @change="toggleCheckAll"></a-checkbox>
-                            <div class="flex items-center space-x-4 justify-between">
-                                <div class="grid flex-1 items-start gap-2">
-                                    <p class="text-sm leading-4 text-neutral-900">{{ t('cart.productColumn') }}</p>
-                                </div>
-                                <div class="flex justify-center space-x-4">
-                                    <p class="w-[calc(160rem/16)] text-center text-sm text-neutral-900">{{
-                                        t('cart.priceColumn') }}</p>
-                                    <p class="w-[calc(117rem/16)] text-center text-sm text-neutral-900">{{
-                                        t('cart.quantityColumn') }}</p>
-                                    <p class="w-[calc(120rem/16)] text-end text-sm text-neutral-900">{{
-                                        t('cart.totalColumn') }}</p>
-                                </div>
-                            </div>
+                            <p class="cart-head__product text-sm text-neutral-900">{{ t('cart.productColumn') }}</p>
+                            <p class="cart-head__col text-sm text-neutral-900">{{ t('cart.priceColumn') }}</p>
+                            <p class="cart-head__col text-sm text-neutral-900">{{ t('cart.quantityColumn') }}</p>
+                            <p class="cart-head__col cart-head__col--end text-sm text-neutral-900">{{
+                                t('cart.totalColumn') }}</p>
+                            <span></span>
                         </div>
-                        <div v-if="cartItems.length > 0" class="divider-line hidden w-full md:block"></div>
+                        <div v-if="cartItems.length > 0" class="divider-line w-full"></div>
 
                         <!-- Empty cart message -->
                         <div v-if="cartItems.length === 0" class="text-center py-12">
@@ -140,7 +133,6 @@ function deleteItem(idx: number) {
 onMounted(() => {
     // Load cart from store on component mount
     cartStore.loadCart();
-    console.log('Loaded cart items:', cartItems.value);
     if (cartItems.value.length > 0) {
         nextTick(() => startTourIfFirstVisit('cart'));
     }
@@ -149,9 +141,10 @@ onMounted(() => {
 
 <style scoped>
 .cart-view {
+    --cart-cols: 24px 68px minmax(0, 1fr) 140px 117px 120px 40px;
     display: grid;
     gap: var(--space-lg);
-    padding: var(--space-lg);
+    padding: var(--space-lg) 0;
     max-width: 1280px;
     margin: 0 auto;
     background: var(--color-background);
@@ -159,7 +152,48 @@ onMounted(() => {
 }
 
 .cart-no-empty {
-    grid-template-columns: 1fr 320px;
+    grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.cart-panel {
+    padding: var(--space-lg);
+}
+
+.cart-head {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.cart-head p {
+    margin: 0;
+}
+
+.cart-head__col,
+.cart-head span {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .cart-head {
+        grid-template-columns: var(--cart-cols);
+        gap: 8px 12px;
+    }
+
+    .cart-head__product {
+        grid-column: 2 / 4;
+    }
+
+    .cart-head__col,
+    .cart-head span {
+        display: block;
+        text-align: center;
+    }
+
+    .cart-head__col--end {
+        text-align: right;
+    }
 }
 
 /* Left panel */
@@ -175,10 +209,6 @@ onMounted(() => {
     display: flex;
     justify-content: center;
     align-items: center;
-}
-
-.cart-left>div {
-    padding: var(--space-lg);
 }
 
 .free-shipping {
@@ -253,21 +283,19 @@ onMounted(() => {
     }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
     .cart-view {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--space-md);
-        padding: var(--space-md);
+    }
+
+    .cart-no-empty {
+        padding-bottom: 96px;
     }
 }
 
-@media (max-width: 768px) {
-    .cart-view {
-        padding: 12px;
-        gap: var(--space-md);
-    }
-
-    .cart-left>div {
+@media (max-width: 767px) {
+    .cart-panel {
         padding: var(--space-md);
     }
 }

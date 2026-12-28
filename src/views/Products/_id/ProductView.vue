@@ -31,7 +31,7 @@
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex flex-col gap-3 py-6 border-b border-[var(--color-border)]">
+        <div class="product-actions flex flex-col gap-3 py-6 border-b border-[var(--color-border)]">
           <a-button type="primary" size="large" data-tour="product-buy-now" @click="buyNow"
             class="product-buy-button w-full font-semibold text-base h-12 rounded-lg border-0">
             <i class="pi pi-bolt mr-2"></i>
@@ -193,26 +193,80 @@ watch(() => route.params.id, () => {
 .product-view {
   background-color: var(--color-card);
   display: grid;
-  grid-template-columns: min(74%, calc(888rem/16)) 1fr;
-  gap: 32px;
-  padding: 32px 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 16px;
   border-radius: 16px;
   box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
 }
 
+.product-left {
+  min-width: 0;
+}
+
 .product-description {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
 .product-right {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   background: var(--color-card);
   border-radius: 12px;
   border: 1px solid var(--color-border);
-  padding: 24px;
+  padding: 16px;
+}
+
+@media (min-width: 640px) {
+  .product-description {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .product-view {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 32px;
+    padding: 32px 24px;
+  }
+
+  .product-right {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    padding: 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  .product-view {
+    padding-bottom: 96px;
+  }
+
+  .product-actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    flex-direction: row;
+    gap: 8px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-border);
+    border-bottom: 0;
+    background: var(--color-card);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  }
+
+  .product-actions>* {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 0.875rem !important;
+  }
 }
 
 .quantity-control {
@@ -240,21 +294,5 @@ watch(() => route.params.id, () => {
 
 .product-cart-button:hover {
   background: color-mix(in srgb, var(--color-primary) 8%, transparent) !important;
-}
-
-@media (max-width: 1024px) {
-  .product-view {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 16px 8px;
-  }
-
-  .product-description {
-    grid-template-columns: 1fr;
-  }
-
-  .product-right {
-    padding: 16px;
-  }
 }
 </style>

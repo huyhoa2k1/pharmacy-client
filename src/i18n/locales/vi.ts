@@ -203,6 +203,8 @@ export default {
   },
   products: {
     filterAriaLabel: 'Bộ lọc sản phẩm',
+    filterButton: 'Bộ lọc',
+    viewResults: 'Xem kết quả',
     eyebrow: 'Mua sắm theo danh mục',
     title: 'Danh sách sản phẩm',
     resultCount: '{count} sản phẩm',
@@ -420,6 +422,8 @@ export default {
     columnAction: 'Hành động',
     searchRecipientPlaceholder: 'Tìm tên người nhận',
     searchPhonePlaceholder: 'Tìm số điện thoại',
+    searchAnyPlaceholder: 'Tìm mã đơn, tên hoặc SĐT',
+    emptyList: 'Không có đơn hàng phù hợp',
     viewDetails: 'Xem chi tiết',
     paymentCash: 'Tiền mặt',
     paymentOnline: 'Thanh toán online',

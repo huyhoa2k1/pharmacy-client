@@ -17,13 +17,8 @@
       </a-card>
 
       <nav class="personal-navigation" :aria-label="t('personal.navAriaLabel')">
-        <router-link
-          v-for="item in navigationItems"
-          :key="item.key"
-          :to="item.to"
-          class="personal-navigation__link"
-          active-class="personal-navigation__link--active"
-        >
+        <router-link v-for="item in navigationItems" :key="item.key" :to="item.to" class="personal-navigation__link"
+          active-class="personal-navigation__link--active">
           <component :is="item.icon" class="personal-navigation__icon" />
           <span>{{ item.label }}</span>
         </router-link>
@@ -47,9 +42,9 @@ const userStore = useUserStore()
 const user = computed(() =>
   userStore.isLogin
     ? {
-        userName: userStore.username,
-        phone: userStore.phone,
-      }
+      userName: userStore.username,
+      phone: userStore.phone,
+    }
     : null,
 )
 
@@ -174,7 +169,7 @@ const navigationItems = computed(() => [
   min-width: 0;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .personal-layout {
     grid-template-columns: 1fr;
     gap: var(--space-md);
