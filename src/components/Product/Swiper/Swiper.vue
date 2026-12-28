@@ -1,7 +1,8 @@
 <template>
     <div>
-        <Swiper :effect="'cards'" :grabCursor="true" :modules="modules" class="mySwiper"
-            :initial-slide="activeIndex" @swiper="onSwiper" @slideChange="onSlideChange">
+        <Swiper :key="isSmall ? 'flat' : 'cards'" :effect="isSmall ? 'slide' : 'cards'" :grabCursor="true"
+            :modules="modules" class="mySwiper" :initial-slide="activeIndex" @swiper="onSwiper"
+            @slideChange="onSlideChange">
             <SwiperSlide v-for="(img, idx) in images" :key="idx">
                 <img :src="img" alt="" />
             </SwiperSlide>
@@ -25,6 +26,7 @@ import type { Swiper as SwiperInstance } from 'swiper';
 import { ref } from 'vue';
 
 const modules = [EffectCards];
+const isSmall = ref(window.matchMedia('(max-width: 767px)').matches);
 const swiperInstance = ref<SwiperInstance | null>(null);
 const activeIndex = ref(0);
 

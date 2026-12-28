@@ -18,7 +18,7 @@
             <div class="flex items-center gap-1">
                 <i class="pi pi-shopping-bag text-[var(--color-primary)] text-sm"></i>
                 <span class="text-xs text-[var(--color-foreground)]">Đã bán <span class="font-semibold">{{ product.sold
-                        }}</span></span>
+                }}</span></span>
             </div>
             <div class="flex items-center gap-1">
                 <i class="pi pi-comment text-[var(--color-primary)] text-sm"></i>
@@ -32,9 +32,9 @@
         </div>
 
         <!-- Price Section -->
-        <div class="price-panel p-5 rounded-xl border-2">
-            <div class="flex items-end gap-4 mb-2">
-                <span class="text-3xl md:text-4xl font-bold text-[var(--color-destructive)]">
+        <div class="price-panel p-4 sm:p-5 rounded-xl border-2">
+            <div class="flex flex-wrap items-end gap-x-4 gap-y-1 mb-2">
+                <span class="text-2xl sm:text-3xl md:text-4xl font-bold text-[var(--color-destructive)]">
                     {{ formatPrice(discountedPrice) }}
                 </span>
                 <span class="text-lg text-[var(--color-muted-foreground)] line-through mb-1">
@@ -48,7 +48,7 @@
                 </span>
                 <span class="text-[var(--color-muted-foreground)] text-xs">
                     Tiết kiệm <span class="font-bold text-[var(--color-destructive)]">{{ formatPrice(discountAmount)
-                        }}đ</span>
+                    }}đ</span>
                 </span>
             </div>
         </div>

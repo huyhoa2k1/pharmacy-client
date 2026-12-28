@@ -2,10 +2,10 @@
     <div class="app-shell">
         <Header />
         <Navbar :categories="categories" />
-        <div class=" w-7xl mr-auto ml-auto">
+        <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <Breadcrumb />
         </div>
-        <div class=" w-7xl mr-auto ml-auto">
+        <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <router-view></router-view>
         </div>
         <Footer />

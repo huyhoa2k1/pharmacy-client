@@ -20,32 +20,72 @@
       </a-tabs>
 
       <div class="orders-list">
-        <a-table :columns="tableColumns" :data-source="displayOrders" :row-key="'id'"
-          :pagination="{ pageSize: 8, showSizeChanger: false }">
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.dataIndex === 'total'">
-              {{ formatPrice(record.total) }}
+        <div class="orders-table">
+          <a-table :columns="tableColumns" :data-source="displayOrders" :row-key="'id'" :scroll="{ x: 'max-content' }"
+            :pagination="{ pageSize: 8, showSizeChanger: false }">
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.dataIndex === 'total'">
+                {{ formatPrice(record.total) }}
+              </template>
+              <template v-else-if="column.dataIndex === 'statusText'">
+                <a-tag :color="formatStatusOrder(record.raw.status).color">{{
+                  record.statusText
+                  }}</a-tag>
+              </template>
+              <template v-else-if="column.dataIndex === 'paymentMethod'">
+                {{ record.raw.paymentMethod === 'CASH' ? t('personalOrders.paymentCash') :
+                  t('personalOrders.paymentOnline')
+                }}
+              </template>
+              <template v-else-if="column.key === 'action'">
+                <a-button type="link" class="view-order-button" @click="viewOrder(record.raw)">{{
+                  t('personalOrders.viewDetails') }}</a-button>
+              </template>
             </template>
-            <template v-else-if="column.dataIndex === 'statusText'">
-              <a-tag :color="formatStatusOrder(record.raw.status).color">{{
-                record.statusText
-                }}</a-tag>
+          </a-table>
+        </div>
+
+        <div class="orders-cards">
+          <a-input v-model:value="cardSearch" allow-clear :placeholder="t('personalOrders.searchAnyPlaceholder')"
+            class="orders-cards__search">
+            <template #prefix>
+              <SearchOutlined />
             </template>
-            <template v-else-if="column.dataIndex === 'paymentMethod'">
-              {{ record.raw.paymentMethod === 'CASH' ? t('personalOrders.paymentCash') :
-                t('personalOrders.paymentOnline')
-              }}
-            </template>
-            <template v-else-if="column.key === 'action'">
-              <a-button type="link" class="view-order-button" @click="viewOrder(record.raw)">{{
+          </a-input>
+          <p v-if="!pagedCards.length" class="orders-cards__empty">{{ t('personalOrders.emptyList') }}</p>
+          <article v-for="order in pagedCards" :key="order.id" class="order-card">
+            <header class="order-card__head">
+              <strong>{{ order.number }}</strong>
+              <a-tag :color="formatStatusOrder(order.raw.status).color">{{ order.statusText }}</a-tag>
+            </header>
+            <dl class="order-card__info">
+              <div>
+                <dt>{{ t('personalOrders.columnDate') }}</dt>
+                <dd>{{ order.date }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('personalOrders.columnRecipient') }}</dt>
+                <dd>{{ order.fullname }} · {{ order.phone }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('personalOrders.paymentMethodLabel') }}</dt>
+                <dd>{{ order.raw.paymentMethod === 'CASH' ? t('personalOrders.paymentCash') :
+                  t('personalOrders.paymentOnline') }}</dd>
+              </div>
+            </dl>
+            <footer class="order-card__foot">
+              <strong>{{ formatPrice(order.total) }}</strong>
+              <a-button type="primary" size="middle" @click="viewOrder(order.raw)">{{
                 t('personalOrders.viewDetails') }}</a-button>
-            </template>
-          </template>
-        </a-table>
+            </footer>
+          </article>
+          <a-pagination v-if="cardResults.length > cardPageSize" v-model:current="cardPage" :page-size="cardPageSize"
+            :total="cardResults.length" :show-size-changer="false" simple class="orders-cards__pager" />
+        </div>
       </div>
 
       <a-modal v-model:open="detailVisible" :title="t('personalOrders.orderDetailTitle')" :footer="null"
-        class="order-detail-modal">
+        width="min(520px, calc(100vw - 32px))" class="order-detail-modal">
         <div v-if="selectedOrder" class="order-detail">
           <div class="order-detail__summary">
             <div>
@@ -181,6 +221,32 @@ const displayOrders = computed(() =>
     raw: o,
   })),
 )
+
+const cardSearch = ref('')
+const cardPage = ref(1)
+const cardPageSize = 8
+
+const cardResults = computed(() => {
+  const query = cardSearch.value.trim().toLowerCase()
+  const list = query
+    ? displayOrders.value.filter((o) =>
+      [o.number, o.fullname, o.phone].some((v) => String(v ?? '').toLowerCase().includes(query)),
+    )
+    : displayOrders.value
+  const time = (o: (typeof list)[number]) => {
+    const raw = o.raw as any
+    return new Date(raw.createdAt || raw.updatedAt || 0).getTime()
+  }
+  return [...list].sort((a, b) => time(b) - time(a))
+})
+
+const pagedCards = computed(() =>
+  cardResults.value.slice((cardPage.value - 1) * cardPageSize, cardPage.value * cardPageSize),
+)
+
+watch([cardSearch, activeKey], () => {
+  cardPage.value = 1
+})
 
 const tableColumns = computed<any[]>(() => [
   { title: t('personalOrders.columnOrderCode'), dataIndex: 'number', key: 'number' },
@@ -508,7 +574,96 @@ const handleChange = (tab: any) => {
   font-size: 1.125rem;
 }
 
+.orders-cards {
+  display: none;
+}
+
+.orders-cards__search {
+  margin-bottom: var(--space-md);
+}
+
+.orders-cards__empty {
+  margin: var(--space-lg) 0;
+  color: var(--color-muted-foreground);
+  text-align: center;
+}
+
+.orders-cards__pager {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-md);
+}
+
+.order-card {
+  display: grid;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+}
+
+.order-card__head,
+.order-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.order-card__head strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.order-card__info {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+}
+
+.order-card__info>div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.order-card__info dt {
+  flex: 0 0 auto;
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.order-card__info dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.order-card__foot {
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+}
+
+.order-card__foot strong {
+  color: var(--color-accent);
+  font-size: 1.125rem;
+}
+
+.order-detail__items li {
+  flex-wrap: wrap;
+}
+
 @media (max-width: 767px) {
+  .orders-table {
+    display: none;
+  }
+
+  .orders-cards {
+    display: block;
+  }
+
   .orders-header {
     align-items: flex-start;
     padding: var(--space-md);

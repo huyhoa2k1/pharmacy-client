@@ -1,60 +1,32 @@
 <template>
-    <div
-        class="grid items-start justify-start gap-2 py-4 md:gap-4 md:p-0 md:grid-cols-[calc(16rem/16)_1fr_calc(24rem/16)] grid-cols-[calc(16rem/16)_1fr]">
-        <a-checkbox :checked="checked" @change="onToggle" />
-        <div class="grid grid-cols-[calc(68rem/16)_1fr] items-start gap-2">
-            <div class="relative h-[calc(68rem/16)] w-[calc(68rem/16)] rounded-sm border border-neutral-100 dark:border-neutral-700">
-                <a :href="link">
-                    <img class="object-fit" :src="image" alt="" loading="lazy" width="500" height="500"
-                        sizes="(min-width: 769px) 129px, 96px">
-                </a>
-            </div>
-            <div class="flex h-full flex-col justify-between md:flex-row md:space-x-4">
-                <div>
-                    <a :href="link">
-                        <p class="line-clamp-3 text-sm font-semibold text-neutral-900">{{ name }}</p>
-                    </a>
-                </div>
-                <div class="flex h-fit items-center justify-between space-x-4 md:justify-center">
-                    <div class="flex flex-col justify-center md:w-[calc(160rem/16)] md:flex-row md:space-x-1">
-                        <p class="text-base font-semibold md:text-sm text-neutral-900">{{ formatPrice(props.price) }}
-                        </p>
-                    </div>
-                    <div
-                        class="flex w-[calc(117rem/16)] items-center justify-end self-end md:justify-center md:self-center">
-                        <div>
-                            <a-popconfirm v-if="props.quantity === 1" title="Bạn có muốn xóa sản phẩm này không?"
-                                ok-text="Xóa" cancel-text="Hủy" @confirm="onDelete" @cancel="onCancel">
-                                <button class="rounded-full bg-[hsl(0,0%,82%)] w-6 h-6 cursor-pointer">
-                                    <MinusOutlined class="text-xs" />
-                                </button>
-                            </a-popconfirm>
-                            <button v-else class="rounded-full bg-[hsl(0,0%,82%)] w-6 h-6 cursor-pointer"
-                                @click="decrease">
-                                <MinusOutlined class="text-xs" />
-                            </button>
-                            <a-popconfirm v-if="showConfirm" title="Bạn có muốn xóa sản phẩm này không?" ok-text="Xóa"
-                                cancel-text="Hủy" @confirm="onDelete" @cancel="onCancel">
-                                <template #default>
-                                    <button style="display:none"></button>
-                                </template>
-                            </a-popconfirm>
-                            <input type="text" class="w-12 text-center" :value="quantity" readonly>
-                            <button class="rounded-full bg-[hsl(0,0%,82%)] w-6 h-6 cursor-pointer" @click="increase">
-                                <PlusOutlined class="text-xs" />
-                            </button>
-                        </div>
-                    </div>
-                    <div class="hidden w-[calc(120rem/16)] items-center justify-end md:flex">
-                        <p class="text-base font-semibold md:text-sm text-neutral-900">{{ formatPrice(props.total) }}
-                        </p>
-                    </div>
-                </div>
-            </div>
+    <div class="cart-item">
+        <a-checkbox class="cart-item__check" :checked="checked" @change="onToggle" />
+        <a class="cart-item__image" :href="link">
+            <img :src="image" alt="" loading="lazy" width="500" height="500">
+        </a>
+        <a class="cart-item__name" :href="link">
+            <p class="line-clamp-3 text-sm font-semibold text-neutral-900">{{ name }}</p>
+        </a>
+        <p class="cart-item__price text-sm font-semibold text-neutral-900">{{ formatPrice(props.price) }}</p>
+        <div class="cart-item__qty">
+            <a-popconfirm v-if="props.quantity === 1" title="Bạn có muốn xóa sản phẩm này không?" ok-text="Xóa"
+                cancel-text="Hủy" @confirm="onDelete" @cancel="onCancel">
+                <button type="button" class="cart-item__qty-btn" aria-label="-">
+                    <MinusOutlined class="text-xs" />
+                </button>
+            </a-popconfirm>
+            <button v-else type="button" class="cart-item__qty-btn" aria-label="-" @click="decrease">
+                <MinusOutlined class="text-xs" />
+            </button>
+            <input type="text" class="cart-item__qty-input" :value="quantity" readonly>
+            <button type="button" class="cart-item__qty-btn" aria-label="+" @click="increase">
+                <PlusOutlined class="text-xs" />
+            </button>
         </div>
+        <p class="cart-item__total text-base font-semibold text-neutral-900">{{ formatPrice(props.total) }}</p>
         <a-popconfirm title="Are you sure delete this product?" ok-text="Yes" cancel-text="No" @confirm="onDelete"
             @cancel="onCancel">
-            <a-button type="text" class="cart-delete-button" aria-label="Xóa sản phẩm">
+            <a-button type="text" class="cart-delete-button cart-item__delete" aria-label="Xóa sản phẩm">
                 <i class="pi pi-trash"></i>
             </a-button>
         </a-popconfirm>
@@ -62,7 +34,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
 import { PlusOutlined, MinusOutlined } from '@ant-design/icons-vue';
 import { formatPrice } from '@/utils/format';
 
@@ -78,8 +49,6 @@ const props = defineProps<{
 
 const emit = defineEmits(['toggle', 'increase', 'decrease', 'delete', 'cancel']);
 
-const showConfirm = ref(false);
-
 function onToggle() {
     emit('toggle');
 }
@@ -87,23 +56,128 @@ function increase() {
     emit('increase');
 }
 function decrease() {
-    if (props.quantity > 1) {
-        emit('decrease');
-    } else {
-        showConfirm.value = true;
-    }
+    emit('decrease');
 }
 function onDelete() {
     emit('delete');
-    showConfirm.value = false;
 }
 function onCancel() {
     emit('cancel');
-    showConfirm.value = false;
 }
 </script>
 
 <style scoped>
+.cart-item {
+    display: grid;
+    grid-template-columns: 24px 68px minmax(0, 1fr) auto;
+    grid-template-areas:
+        "check image name delete"
+        "check image price delete"
+        ".     qty   qty   total";
+    align-items: center;
+    gap: 8px 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.cart-item__check {
+    grid-area: check;
+    align-self: start;
+}
+
+.cart-item__image {
+    grid-area: image;
+    align-self: start;
+    width: 68px;
+    height: 68px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.cart-item__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.cart-item__name {
+    grid-area: name;
+    min-width: 0;
+    align-self: start;
+}
+
+.cart-item__price {
+    grid-area: price;
+    align-self: start;
+    margin: 0;
+}
+
+.cart-item__total {
+    grid-area: total;
+    margin: 0;
+    text-align: right;
+    color: var(--color-destructive);
+}
+
+.cart-item__delete {
+    grid-area: delete;
+    align-self: start;
+}
+
+.cart-item__qty {
+    grid-area: qty;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    justify-self: start;
+}
+
+.cart-item__qty-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 9999px;
+    background: hsl(0, 0%, 82%);
+    cursor: pointer;
+}
+
+.cart-item__qty-input {
+    width: 40px;
+    text-align: center;
+    background: transparent;
+}
+
+@media (min-width: 768px) {
+    .cart-item {
+        grid-template-columns: var(--cart-cols);
+        grid-template-areas: "check image name price qty total delete";
+        align-items: center;
+        padding: 12px 0;
+    }
+
+    .cart-item__image,
+    .cart-item__name {
+        align-self: center;
+    }
+
+    .cart-item__price,
+    .cart-item__total,
+    .cart-item__qty {
+        align-self: center;
+        justify-self: center;
+        text-align: center;
+    }
+
+    .cart-item__total {
+        justify-self: end;
+        text-align: right;
+    }
+}
+
 .cart-delete-button {
     color: var(--color-destructive);
     cursor: pointer;
