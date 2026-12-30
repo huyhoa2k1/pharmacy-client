@@ -2,117 +2,74 @@
   <div class="order-management">
     <AdminTableToolbar>
       <template #search>
-        <AdminSearch
-          v-model="searchText"
-          label="Tìm đơn hàng"
-          placeholder="Tìm mã đơn, khách hàng hoặc số điện thoại..."
-          @search="resetPage"
-        />
+        <AdminSearch v-model="searchText" label="Tìm đơn hàng"
+          placeholder="Tìm mã đơn, khách hàng hoặc số điện thoại..." @search="resetPage" />
       </template>
       <template #filters>
         <AdminFilterBar label="Lọc đơn hàng" @reset="resetFilters">
-          <a-select
-            v-model:value="paymentFilter"
-            aria-label="Lọc phương thức thanh toán"
-            class="order-filter"
-            :options="paymentFilterOptions"
-          />
-          <a-select
-            v-model:value="statusFilter"
-            aria-label="Lọc trạng thái đơn hàng"
-            class="order-filter"
-            :options="statusFilterOptions"
-          />
+          <a-select v-model:value="paymentFilter" aria-label="Lọc phương thức thanh toán" class="order-filter"
+            :options="paymentFilterOptions" />
+          <a-select v-model:value="statusFilter" aria-label="Lọc trạng thái đơn hàng" class="order-filter"
+            :options="statusFilterOptions" />
           <template #reset>Xóa bộ lọc</template>
         </AdminFilterBar>
       </template>
-      <template #actions
-        ><a-button :icon="h(FileExcelOutlined)" @click="exportOrders"
-          >Xuất Excel</a-button
-        ></template
-      >
+      <template #actions><a-button :icon="h(FileExcelOutlined)" @click="exportOrders">Xuất Excel</a-button></template>
     </AdminTableToolbar>
 
     <AdminLoadingState v-if="loading" label="Đang tải danh sách đơn hàng..." />
-    <AdminErrorState
-      v-else-if="loadError"
-      title="Không thể tải đơn hàng"
-      description="Vui lòng kiểm tra kết nối và thử lại."
-      @retry="loadOrders"
-      ><template #action>Thử tải lại</template></AdminErrorState
-    >
-    <AdminEmptyState
-      v-else-if="!filteredOrders.length"
-      :title="hasActiveFilters ? 'Không tìm thấy đơn hàng' : 'Chưa có đơn hàng'"
-      :description="
-        hasActiveFilters
-          ? 'Thử thay đổi từ khóa hoặc bộ lọc.'
-          : 'Các đơn hàng mới sẽ xuất hiện tại đây.'
-      "
-    >
-      <template #action
-        ><a-button v-if="hasActiveFilters" type="primary" @click="resetFilters"
-          >Xóa bộ lọc</a-button
-        ></template
-      >
+    <AdminErrorState v-else-if="loadError" title="Không thể tải đơn hàng"
+      description="Vui lòng kiểm tra kết nối và thử lại." @retry="loadOrders"><template #action>Thử tải lại</template>
+    </AdminErrorState>
+    <AdminEmptyState v-else-if="!filteredOrders.length"
+      :title="hasActiveFilters ? 'Không tìm thấy đơn hàng' : 'Chưa có đơn hàng'" :description="hasActiveFilters
+        ? 'Thử thay đổi từ khóa hoặc bộ lọc.'
+        : 'Các đơn hàng mới sẽ xuất hiện tại đây.'
+        ">
+      <template #action><a-button v-if="hasActiveFilters" type="primary" @click="resetFilters">Xóa bộ
+          lọc</a-button></template>
     </AdminEmptyState>
     <AdminDataTable v-else :columns="columns" :data-source="paginatedOrders" row-key="id">
       <template #bodyCell="{ column, record }">
-        <template v-if="column.dataIndex === 'orderCode'"
-          ><strong class="order-code">{{ record.orderCode }}</strong></template
-        >
-        <template v-else-if="column.dataIndex === 'customerName'"
-          ><div class="customer-cell">
-            <strong>{{ record.customerName || 'Chưa có tên' }}</strong
-            ><span>{{ record.phoneNumber || 'Chưa có số điện thoại' }}</span>
-          </div></template
-        >
-        <template v-else-if="column.dataIndex === 'totalPrice'"
-          ><strong class="order-total">{{ formatCurrency(record.totalPrice) }}</strong></template
-        >
-        <template v-else-if="column.dataIndex === 'paymentMethod'"
-          ><AdminStatusBadge
-            :label="paymentLabel(record.paymentMethod)"
-            :tone="record.paymentMethod === EPaymentMethod.CASH ? 'warning' : 'info'"
-        /></template>
-        <template v-else-if="column.dataIndex === 'status'"
-          ><AdminStatusBadge
-            :label="formatStatusOrder(record.status).text"
-            :tone="statusTone(record.status)"
-        /></template>
+        <template v-if="column.dataIndex === 'orderCode'"><strong class="order-code">{{ record.orderCode
+        }}</strong></template>
+        <template v-else-if="column.dataIndex === 'customerName'">
+          <div class="customer-cell">
+            <strong>{{ record.customerName || 'Chưa có tên' }}</strong>
+            <span>{{ record.phoneNumber || 'Chưa có số điện thoại' }}</span>
+          </div>
+        </template>
+        <template v-else-if="column.dataIndex === 'totalPrice'"><strong class="order-total">{{
+          formatCurrency(record.totalPrice) }}</strong></template>
+        <template v-else-if="column.dataIndex === 'paymentMethod'">
+          <AdminStatusBadge :label="paymentLabel(record.paymentMethod)"
+            :tone="record.paymentMethod === EPaymentMethod.CASH ? 'warning' : 'info'" />
+        </template>
+        <template v-else-if="column.dataIndex === 'status'">
+          <AdminStatusBadge :label="formatStatusOrder(record.status).text" :tone="statusTone(record.status)" />
+        </template>
         <template v-else-if="column.key === 'action'">
-          <a-select
-            v-model:value="selectedStatus[record.id]"
-            class="order-status-select"
-            :aria-label="`Cập nhật trạng thái đơn ${record.orderCode}`"
-            @change="handleStatusChange(record.id, $event)"
-            :loading="loadingIds.has(record.id)"
-            :disabled="isSelectDisabled(record.status)"
-          >
-            <a-select-option
-              v-for="option in statusOptions"
-              :key="option.value"
-              :value="option.value"
-              :disabled="isOptionDisabled(record.status, option.value)"
-              >{{ option.label }}</a-select-option
-            >
+          <a-select v-model:value="selectedStatus[record.id]" class="order-status-select"
+            :aria-label="`Cập nhật trạng thái đơn ${record.orderCode}`" @change="handleStatusChange(record.id, $event)"
+            :loading="loadingIds.has(record.id)" :disabled="isSelectDisabled(record.status)">
+            <a-select-option v-for="option in statusOptions" :key="option.value" :value="option.value"
+              :disabled="isOptionDisabled(record.status, option.value)">{{ option.label }}</a-select-option>
           </a-select>
         </template>
       </template>
-      <template #pagination
-        ><AdminPagination
-          :current="currentPage"
-          :page-size="pageSize"
-          :total="filteredOrders.length"
-          @change="handlePageChange"
-          @size-change="handlePageSizeChange"
-      /></template>
+      <template #pagination>
+        <AdminPagination :current="currentPage" :page-size="pageSize" :total="filteredOrders.length"
+          @change="handlePageChange" @size-change="handlePageSizeChange" />
+      </template>
     </AdminDataTable>
+    <CancelOrderModal :open="cancelTarget !== null" role="ADMIN" :loading="cancelLoading" @confirm="submitCancel"
+      @cancel="closeCancel" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { EPaymentMethod, EOrderStatus, type IOrderResponse } from '@/api/models/order'
+import { EPaymentMethod, EOrderStatus, ORDER_TRANSITIONS, type ICancelPayload, type IOrderResponse } from '@/api/models/order'
+import CancelOrderModal from '@/components/common/CancelOrderModal/index.vue'
 import { OrderService } from '@/api/services/order'
 import {
   AdminDataTable,
@@ -133,12 +90,10 @@ import { FileExcelOutlined } from '@ant-design/icons-vue'
 
 type OrderRow = IOrderResponse & { customerName?: string; phoneNumber?: string }
 
-const statusOptions = [
-  { value: EOrderStatus.CONFIRM, label: 'Xác nhận' },
-  { value: EOrderStatus.DELIVERY, label: 'Giao hàng' },
-  { value: EOrderStatus.COMPLETE, label: 'Đã hoàn thành' },
-  { value: EOrderStatus.CANCEL, label: 'Hủy' },
-]
+const statusOptions = Object.values(EOrderStatus).map((value) => ({
+  value,
+  label: formatStatusOrder(value).text,
+}))
 const orders = ref<OrderRow[]>([])
 const selectedStatus = reactive<Record<number, EOrderStatus>>({})
 const loadingIds = ref<Set<number>>(new Set())
@@ -156,7 +111,6 @@ const paymentFilterOptions = [
 ]
 const statusFilterOptions = [
   { label: 'Tất cả trạng thái', value: 'all' },
-  { label: 'Đang chờ', value: EOrderStatus.PENDING },
   ...statusOptions,
 ]
 
@@ -209,17 +163,49 @@ const loadOrders = async () => {
     loading.value = false
   }
 }
-const getStatusLabel = (status: EOrderStatus) =>
-  statusOptions.find((option) => option.value === status)?.label ?? 'Đang chờ'
-const isSelectDisabled = (status: EOrderStatus) =>
-  status === EOrderStatus.COMPLETE || status === EOrderStatus.CANCEL
+const getStatusLabel = (status: EOrderStatus) => formatStatusOrder(status).text
+const isSelectDisabled = (status: EOrderStatus) => ORDER_TRANSITIONS[status].length === 0
 const isOptionDisabled = (currentStatus: EOrderStatus, optionStatus: EOrderStatus) =>
-  isSelectDisabled(currentStatus) ||
-  (currentStatus === EOrderStatus.DELIVERY &&
-    (optionStatus === EOrderStatus.CONFIRM || optionStatus === EOrderStatus.CANCEL))
+  optionStatus !== currentStatus && !ORDER_TRANSITIONS[currentStatus].includes(optionStatus)
+const cancelTarget = ref<number | null>(null)
+const cancelLoading = ref(false)
+const closeCancel = () => {
+  if (cancelTarget.value !== null) {
+    const order = orders.value.find((o) => o.id === cancelTarget.value)
+    if (order) selectedStatus[order.id] = order.status
+  }
+  cancelTarget.value = null
+}
+const applyStatus = async (orderId: number, newStatus: EOrderStatus, cancel?: ICancelPayload) => {
+  const updatedOrder = await OrderService.updateOrderStatus(orderId, newStatus, cancel)
+  const index = orders.value.findIndex((order) => order.id === orderId)
+  if (index !== -1) {
+    orders.value[index].status = updatedOrder.status
+    selectedStatus[orderId] = updatedOrder.status
+  }
+}
+const submitCancel = async (payload: ICancelPayload) => {
+  const orderId = cancelTarget.value
+  if (orderId === null) return
+  cancelLoading.value = true
+  try {
+    await applyStatus(orderId, EOrderStatus.CANCEL, payload)
+    cancelTarget.value = null
+    message.success('Cập nhật trạng thái đơn hàng thành công')
+  } catch (error) {
+    console.error(error)
+    message.error('Cập nhật trạng thái đơn hàng thất bại')
+  } finally {
+    cancelLoading.value = false
+  }
+}
 const handleStatusChange = async (orderId: number, newStatus: EOrderStatus) => {
   const currentOrder = orders.value.find((order) => order.id === orderId)
   const currentStatus = currentOrder?.status
+  if (newStatus === EOrderStatus.CANCEL) {
+    cancelTarget.value = orderId
+    return
+  }
   const currentLabel = getStatusLabel(currentStatus as EOrderStatus)
   const newLabel = getStatusLabel(newStatus)
   return new Promise<void>((resolve) =>
@@ -231,9 +217,7 @@ const handleStatusChange = async (orderId: number, newStatus: EOrderStatus) => {
       onOk: async () => {
         try {
           loadingIds.value.add(orderId)
-          const updatedOrder = await OrderService.updateOrderStatus(orderId, newStatus)
-          const index = orders.value.findIndex((order) => order.id === orderId)
-          if (index !== -1) orders.value[index].status = updatedOrder.status
+          await applyStatus(orderId, newStatus)
           message.success('Cập nhật trạng thái đơn hàng thành công')
         } catch (error) {
           console.error(error)
@@ -272,13 +256,13 @@ const formatCurrency = (value: number) =>
 const paymentLabel = (paymentMethod: EPaymentMethod) =>
   paymentMethod === EPaymentMethod.CASH ? 'Thanh toán khi nhận hàng' : 'Thanh toán trực tuyến'
 const statusTone = (status: EOrderStatus) =>
-  status === EOrderStatus.COMPLETE
+  status === EOrderStatus.COMPLETE || status === EOrderStatus.DELIVERED
     ? 'success'
     : status === EOrderStatus.CANCEL
       ? 'danger'
-      : status === EOrderStatus.PENDING
+      : status === EOrderStatus.PENDING_CONFIRM
         ? 'neutral'
-        : status === EOrderStatus.CONFIRM
+        : status === EOrderStatus.CONFIRMED
           ? 'info'
           : 'warning'
 const resetPage = () => {
@@ -307,23 +291,28 @@ onMounted(loadOrders)
 .order-filter {
   width: min(100%, 220px);
 }
+
 .order-code,
 .order-total {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
 .customer-cell {
   display: grid;
   gap: 2px;
   min-width: 180px;
 }
+
 .customer-cell span {
   color: var(--color-muted-foreground);
   font-size: 0.8125rem;
 }
+
 .order-status-select {
   width: 180px;
 }
+
 @media (max-width: 640px) {
   .order-filter {
     width: 100%;
