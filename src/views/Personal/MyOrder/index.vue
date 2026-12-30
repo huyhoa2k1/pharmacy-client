@@ -30,7 +30,7 @@
               <template v-else-if="column.dataIndex === 'statusText'">
                 <a-tag :color="formatStatusOrder(record.raw.status).color">{{
                   record.statusText
-                  }}</a-tag>
+                }}</a-tag>
               </template>
               <template v-else-if="column.dataIndex === 'paymentMethod'">
                 {{ record.raw.paymentMethod === 'CASH' ? t('personalOrders.paymentCash') :
@@ -40,6 +40,8 @@
               <template v-else-if="column.key === 'action'">
                 <a-button type="link" class="view-order-button" @click="viewOrder(record.raw)">{{
                   t('personalOrders.viewDetails') }}</a-button>
+                <a-button v-if="canCancel(record.raw)" type="link" danger @click="openCancel(record.raw)">{{
+                  t('cancelOrder.title') }}</a-button>
               </template>
             </template>
           </a-table>
@@ -75,6 +77,8 @@
             </dl>
             <footer class="order-card__foot">
               <strong>{{ formatPrice(order.total) }}</strong>
+              <a-button v-if="canCancel(order.raw)" danger size="middle" @click="openCancel(order.raw)">{{
+                t('cancelOrder.title') }}</a-button>
               <a-button type="primary" size="middle" @click="viewOrder(order.raw)">{{
                 t('personalOrders.viewDetails') }}</a-button>
             </footer>
@@ -107,6 +111,15 @@
               <dd>{{ selectedOrder.paymentMethod === 'CASH' ? t('personalOrders.paymentCash') :
                 t('personalOrders.paymentOnline') }}</dd>
             </div>
+            <div v-if="selectedOrder.status === 'CANCEL' && selectedOrder.cancelReason">
+              <dt>{{ t('cancelOrder.reasonLabel') }}</dt>
+              <dd>
+                {{ t(`cancelOrder.reasons.${selectedOrder.cancelReason}`) }}
+                <template v-if="selectedOrder.cancelNote"> - {{ selectedOrder.cancelNote }}</template><br />
+                <small v-if="selectedOrder.cancelledBy">{{ t('cancelOrder.cancelledBy') }}:
+                  {{ t(`cancelOrder.cancelledBy${selectedOrder.cancelledBy}`) }}</small>
+              </dd>
+            </div>
             <div class="order-detail__address">
               <dt>{{ t('personalOrders.shippingAddressLabel') }}</dt>
               <dd>
@@ -136,6 +149,8 @@
           </div>
         </div>
       </a-modal>
+      <CancelOrderModal :open="cancelTarget !== null" role="CUSTOMER" :loading="cancelLoading" @confirm="submitCancel"
+        @cancel="cancelTarget = null" />
     </section>
   </PageLoading>
 </template>
@@ -144,7 +159,8 @@
 import { onMounted, ref, computed, watch, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { OrderService } from '@/api/services/order'
-import { EOrderStatus, type IOrderResponse } from '@/api/models/order'
+import { EOrderStatus, type ICancelPayload, type IOrderResponse } from '@/api/models/order'
+import CancelOrderModal from '@/components/common/CancelOrderModal/index.vue'
 import { formatStatusOrder, formatPrice } from '@/utils/format'
 import { useUserStore } from '@/stores/user'
 import { message, Input, Button, Space } from 'ant-design-vue'
@@ -188,6 +204,34 @@ const tabs = computed(() => [
 ])
 
 const activeKey = ref<string>('ALL')
+
+const cancelTarget = ref<IOrderResponse | null>(null)
+const cancelLoading = ref(false)
+const canCancel = (order: IOrderResponse) =>
+  order.status === EOrderStatus.PENDING_CONFIRM || order.status === EOrderStatus.CONFIRMED
+const openCancel = (order: IOrderResponse) => {
+  cancelTarget.value = order
+}
+const submitCancel = async (payload: ICancelPayload) => {
+  const target = cancelTarget.value
+  if (!target) return
+  cancelLoading.value = true
+  try {
+    const updated = await OrderService.updateOrderStatus(target.id, EOrderStatus.CANCEL, payload)
+    Object.assign(target, {
+      status: updated.status,
+      cancelReason: payload.reason,
+      cancelNote: payload.note,
+      cancelledBy: 'CUSTOMER',
+    })
+    cancelTarget.value = null
+    message.success(t('cancelOrder.success'))
+  } catch {
+    message.error(t('cancelOrder.failed'))
+  } finally {
+    cancelLoading.value = false
+  }
+}
 
 const filteredOrders = computed(() =>
   activeKey.value === 'ALL'

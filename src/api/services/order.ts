@@ -1,5 +1,5 @@
 import axiosInstance from '@/helpers/https'
-import type { ICreateOrderRequest, IOrderResponse } from '../models/order'
+import type { ICancelPayload, ICreateOrderRequest, IOrderResponse } from '../models/order'
 import type { IPageResponse } from '../models/product'
 import type { IPagerRequest } from '../models/pager'
 import { EOrderStatus } from '../models/order'
@@ -23,8 +23,9 @@ export class OrderService {
   public static readonly updateOrderStatus: (
     orderId: number,
     status: EOrderStatus,
-  ) => Promise<IOrderResponse> = async (orderId, status) =>
-    axiosInstance.patch(`/orders/status`, { orderId, status }).then((res) => res.data)
+    cancel?: ICancelPayload,
+  ) => Promise<IOrderResponse> = async (orderId, status, cancel) =>
+    axiosInstance.patch(`/orders/status`, { orderId, status, ...cancel }).then((res) => res.data)
   public static readonly getOrderByUserId: (userId: number) => Promise<IOrderResponse[]> = async (
     userId,
   ) => fetchAllPages(OrderService.getOrdersPage, { userId })
