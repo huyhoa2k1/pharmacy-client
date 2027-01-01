@@ -130,6 +130,7 @@ axiosInstance.interceptors.response.use(
       default:
         message.error('Error: ' + (error.response?.data?.message || error.message))
     }
+    return Promise.reject(error)
   },
 )
 
