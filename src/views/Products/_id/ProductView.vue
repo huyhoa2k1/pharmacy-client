@@ -92,7 +92,7 @@ import PageLoading from '@/components/common/page-loading/index.vue';
 import MainInfo from '@/components/Product/MainInfo/index.vue';
 import { MinusOutlined, PlusOutlined } from '@ant-design/icons-vue';
 import { ProductService } from '@/api/services/product';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { message } from 'ant-design-vue';
 import { useCartStore } from '@/stores/cart';
 import type { IGetProductResponse } from '@/api/models/product';
@@ -100,6 +100,7 @@ import type { CartItem } from '@/utils/index.type';
 import { useTour } from '@/composable/useTour';
 
 const route = useRoute();
+const router = useRouter();
 const { t } = useI18n();
 const { startTourIfFirstVisit } = useTour();
 const cartStore = useCartStore();
@@ -112,6 +113,10 @@ const getProductDetail = async () => {
   try {
     const res = await ProductService.getProductById(Number(route.params.id));
     data.value = res;
+  } catch (e) {
+    if ((e as { response?: { status?: number } })?.response?.status === 404) {
+      router.replace({ path: '/error', query: { status_code: 404 } });
+    }
   } finally {
     loading.value = false;
   }

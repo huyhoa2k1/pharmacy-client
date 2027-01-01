@@ -30,7 +30,7 @@ const router = createRouter({
       },
     },
     {
-      path: '/:categoryId/products/:id',
+      path: '/:categoryId/products/:id(\\d+)',
       name: 'product-detail',
       component: () => import('@/views/Products/_id/ProductView.vue'),
       meta: {
@@ -131,7 +131,7 @@ const router = createRouter({
       },
     },
     {
-      path: '/admin/products-management/:id/edit',
+      path: '/admin/products-management/:id(\\d+)/edit',
       name: 'admin-product-edit',
       component: () => import('@/views/Admin/ProductManagement/create/product/index.vue'),
       meta: {
